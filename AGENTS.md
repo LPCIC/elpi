@@ -44,7 +44,8 @@
 - Do not use polymorphic equality (`=`, `<>`, `compare`, `List.mem`) when a
   dedicated function exists: `String.equal`, `Int.compare`, `Loc.equal`,
   `Option.is_none` / `Option.is_some`, `List.exists (String.equal x)`.
-  Plain `=` stays acceptable on ints, chars and variants without an `equal`.
+  Plain `=` stays acceptable on ints, chars, bools and variants without an
+  `equal`: write `b1 = b2`, not `Bool.equal b1 b2`.
 - Keep the code compatible with OCaml 4.14, the lowest supported version:
   for example no `List.is_empty`.
 - Join file names with `/`, also on Windows (which accepts it): use

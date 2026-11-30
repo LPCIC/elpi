@@ -1,0 +1,4 @@
+# a prelude with macros: opened in the editor, it is checked with itself as
+# prelude, and its macros are not declared twice
+name = "macroproj"
+prelude = ["+/pre"]

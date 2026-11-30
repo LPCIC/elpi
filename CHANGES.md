@@ -1,5 +1,12 @@
 # Unreleased
 
+- LSP:
+  - Fix: a file of the prelude (of `elpi.toml`, or given as builtins as in
+    Rocq-Elpi) opened in the editor no longer reports its macros as
+    declared twice
+- Compiler:
+  - Change: a macro can be declared again with the same body, also in the
+    same file; with another body it is still an error
 - elpi-json:
   - Fix: `dune runtest -p elpi-json` runs only the tests of elpi-json, the
     others need the `elpi` command of package elpi

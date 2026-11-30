@@ -1,0 +1,5 @@
+% the prelude of the project macroproj
+macro @three :- 3.
+macro @add X :- (X + @three).
+func pre.six -> int.
+pre.six R :- R is @add @three.

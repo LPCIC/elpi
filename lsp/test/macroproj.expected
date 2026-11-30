@@ -1,0 +1,8 @@
+==== open macroproj/pre.elpi ====
+diagnostics of macroproj/pre.elpi (version 1): 0
+
+==== open macroproj/main.elpi ====
+diagnostics of macroproj/main.elpi (version 1): 1
+  1:0-1:17 error: Scope: duplicate macro @three, previous declaration File "$DIR/macroproj/pre.elpi", line 2, column 0, characters 39-56:
+    | macro @three :- 4.
+    | ^^^^^^^^^^^^^^^^^

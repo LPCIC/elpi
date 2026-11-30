@@ -1132,12 +1132,19 @@ module ScopedTerm = struct
   and pretty_parens_lam ~lvl fmt x =
     match x.it with Lam _ -> fprintf fmt "%a" pretty_ x.it | _ -> pretty_parens ~lvl fmt x
 
-  let equal env ?(types=true) t1 t2 =
+  (* [~resolved:false] ignores what the global names are resolved to, e.g.
+     to compare a term that is type checked with one that is not yet *)
+  let equal env ?(types=true) ?(resolved=true) t1 t2 =
+    let eq_global b1 b2 =
+      if resolved then Scope.equal env b1 b2
+      else match b1, b2 with
+        | Scope.Global g1, Scope.Global g2 -> g1.escape_ns = g2.escape_ns
+        | _ -> false in
     let rec eq ctx t1 t2 =
       match t1.it, t2.it with
       | Discard _, Discard _ -> true
       | UVar(n1,l1), UVar(n2,l2) -> eq_uvar ctx n1.name n2.name && Util.for_all2 (eq ctx) l1 l2
-      | App({ scope = Global _ as b1; name = c1},xs), App({ scope = Global _ as b2; name = c2 },ys) -> Scope.equal env b1 b2 && F.equal c1 c2 && Util.for_all2 (eq ctx) xs ys
+      | App({ scope = Global _ as b1; name = c1},xs), App({ scope = Global _ as b2; name = c2 },ys) -> eq_global b1 b2 && F.equal c1 c2 && Util.for_all2 (eq ctx) xs ys
       | App({ scope = Bound l1; name = c1 },xs), App({ scope = Bound l2; name = c2 },ys) -> l1 = l2 && eq_var ctx l1 c1 c2 && Util.for_all2 (eq ctx) xs ys
       | Lam(None, ty1,b1), Lam (None,ty2, b2) -> eq ctx b1 b2 && (not types || Option.equal (ScopedTypeExpression.eqt env (empty ())) ty1 ty2)
       | Lam(Some { scope = l1; name = c1 },ty1,b1), Lam(Some { scope = l2; name = c2 },ty2, b2) -> l1 = l2 && eq (push_ctx l1 c1 c2 ctx) b1 b2 && (not types || Option.equal (ScopedTypeExpression.eqt env (empty ())) ty1 ty2)
