@@ -1378,13 +1378,17 @@ end = struct
     in
     F.Map.add name (count ty.tit, loc) kinds  
     
+  (* a macro can be declared again with the same body, in the same unit or
+     in another one (see merge_toplevel_macros), or by the unit when it is in
+     the base: e.g. a file of the prelude checked as a unit, as by elpi-lsp.
+     The bodies are compared ignoring what the global names are resolved to,
+     since the ones of the base are type checked *)
   let compile_macro state (am,m) { Ast.Macro.loc; name; body } =
-    try
-      let _, oloc = F.Map.find name m in
-      error ~loc (Format.asprintf "duplicate macro %a, previous declaration %a" F.pp name Loc.pp oloc)
-    with Not_found ->
-      let body = scope_loc_term ~state:(with_macros state m) body in
-      F.Map.add name (body,loc) am, F.Map.add name (body,loc) m
+    let body = scope_loc_term ~state:(with_macros state m) body in
+    match F.Map.find_opt name m with
+    | Some (obody, oloc) when not (ScopedTerm.equal TypingEnv.empty ~types:false ~resolved:false obody body) ->
+        error ~loc (Format.asprintf "duplicate macro %a, previous declaration %a" F.pp name Loc.pp oloc)
+    | _ -> F.Map.add name (body,loc) am, F.Map.add name (body,loc) m
 
   (* the names that a rule defines, read on the syntax: for the rules that do
      not scope, so that the namespaces still prefix the predicates that they

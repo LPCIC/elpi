@@ -1,0 +1,5 @@
+% a macro of the prelude with another body is declared twice
+macro @three :- 4.
+% with the same body it is fine, also twice in the same file
+macro @add X :- (X + @three).
+macro @add X :- (X + @three).

@@ -1,0 +1,4 @@
+# a prelude with macros: run as a program it is its own prelude, and its
+# macros are not declared twice
+name = "macroproj"
+prelude = ["+/pre"]

@@ -1,0 +1,4 @@
+% a macro of the prelude with the same body is fine, also twice in a file
+macro @add X :- (X + @three).
+macro @add X :- (X + @three).
+main :- 6 is @add @three.

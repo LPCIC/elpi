@@ -131,6 +131,26 @@
 (rule (alias runtest)
  (action (run sh -c "! grep -q linear %{dep:warnproj-off.output}")))
 
+; a file of the prelude run as a program: its macros are declared again, with
+; the same body, which is fine, as it is twice in the same file
+(rule
+ (deps (source_tree macroproj))
+ (action
+  (with-outputs-to macroproj.output
+   (run %{exe:../../elpi_REPL.exe} -test macroproj/pre.elpi))))
+
+(rule (alias runtest)
+ (action (run sh -c "! grep -q 'duplicate macro' %{dep:macroproj.output}")))
+
+(rule
+ (deps (source_tree macroproj))
+ (action
+  (with-outputs-to macroproj-twice.output
+   (run %{exe:../../elpi_REPL.exe} -test macroproj/twice.elpi))))
+
+(rule (alias runtest)
+ (action (run sh -c "! grep -q 'duplicate macro' %{dep:macroproj-twice.output}")))
+
 ; a directory of [paths] in a package that findlib does not know
 (rule
  (deps badpath.toml main.elpi)
