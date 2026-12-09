@@ -54,6 +54,8 @@ val checked_compilation_unit_deps : checked_compilation_unit -> Ast.dependencies
 
 type unchecked_compilation_unit
 val empty_base : header:header -> program
+(* the header before [sp], when [sp] is one of its units *)
+val header_prefix : header:header -> scoped_program -> program option
 val unit_of_scoped : flags:flags -> header:header -> scoped_program -> unchecked_compilation_unit * error list * warning list
 val check_unit : flags:flags -> base:program -> unchecked_compilation_unit -> checked_compilation_unit * error list * warning list
 val compile_unit : flags:flags -> header:header -> base:program -> scoped_program -> checked_compilation_unit * error list * warning list

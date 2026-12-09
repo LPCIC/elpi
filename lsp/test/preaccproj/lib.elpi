@@ -1,0 +1,6 @@
+% accumulated by the prelude of the project preaccproj
+typeabbrev number int.
+
+% doubles a number
+func lib.double number -> number.
+lib.double N M :- M is N + N.

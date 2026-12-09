@@ -355,6 +355,8 @@ module LSP = struct
       | Program.Accumulated (loc, l) -> Some (loc, List.concat_map files l)
       | _ -> None) p.ast
 
+  let header_prefix ~elpi:{ Setup.header } sp = Compiler.header_prefix ~header sp
+
 end
 
 module Execute = struct

@@ -58,19 +58,6 @@ let parser : (module Parse.Parser) option D.State.component = D.State.declare
   ~init:(fun () -> None)
   ()
 
-(* the digests of the units of the header (the texts of the builtins and the
-   files they accumulate, e.g. a prelude): a program that accumulates one of
-   them does not add it again *)
-let header_units : StrSet.t D.State.component = D.State.declare
-  ~descriptor:D.elpi_state_descriptor
-  ~name:"elpi:header_units"
-  ~pp:(fun fmt _ -> Format.fprintf fmt "<header units>")
-  ~clause_compilation_is_over:(fun x -> x)
-  ~compilation_is_over:(fun _ -> None) (* read only when compiling *)
-  ~execution_is_over:(fun _ -> None)
-  ~init:(fun () -> StrSet.empty)
-  ()
-
 let filter1_if { defined_variables } proj c =
   match proj c with
   | None -> true
@@ -682,6 +669,21 @@ let signature_of_checked_compilation_unit { checked_code = { CheckedFlat.signatu
 
 type program = State.t * Assembled.program
 type header = program
+
+(* the units of the header (the texts of the builtins and the files they
+   accumulate, e.g. a prelude), by digest: a program that accumulates one of
+   them does not add it again. Each one has the header before it, the base on
+   which its text is checked again (e.g. a file of the prelude opened in an
+   editor) *)
+let header_units : program StrMap.t D.State.component = D.State.declare
+  ~descriptor:D.elpi_state_descriptor
+  ~name:"elpi:header_units"
+  ~pp:(fun fmt _ -> Format.fprintf fmt "<header units>")
+  ~clause_compilation_is_over:(fun x -> x)
+  ~compilation_is_over:(fun _ -> None) (* read only when compiling *)
+  ~execution_is_over:(fun _ -> None)
+  ~init:(fun () -> StrMap.empty)
+  ()
 
 
 module WithMain = struct
@@ -2844,17 +2846,19 @@ let rec drop_header_units units (p : Ast.Program.t) =
   let ast = p.Ast.ast |> List.map (function
     | Ast.Program.Accumulated (loc, l) ->
         Ast.Program.Accumulated (loc, l |> List.filter_map (fun (x : Ast.Program.t) ->
-          if StrSet.mem x.digest units then None else Some (drop_header_units units x)))
+          if StrMap.mem x.digest units then None else Some (drop_header_units units x)))
     | d -> d) in
   { p with ast }
 
+(* [p] itself is kept when it is in the header (e.g. the text of a file of
+   the prelude, opened in an editor), to be checked on header_prefix: only
+   the files it accumulates that are there are dropped. program_of_ast, which
+   runs [p], skips it instead *)
 let scoped_of_ast ~flags ~header:(s,u) p =
   let units = D.State.get header_units s in
-  let in_header sp = StrSet.mem (scoped_program_digest sp) units in
   let p = drop_header_units units p in
   with_errors ~flags (fun errs ->
-    scope ~errs ~user_text:(not flags.builtin_stubs) ~toplevel_macros:u.Assembled.signature.toplevel_macros s ~builtins:None p
-    |> List.filter (fun sp -> not (in_header sp)))
+    scope ~errs ~user_text:(not flags.builtin_stubs) ~toplevel_macros:u.Assembled.signature.toplevel_macros s ~builtins:None p)
 
 
 let header_of_ast ~flags ~parser:p state_descriptor quotation_descriptor hoas_descriptor builtins : header =
@@ -2879,12 +2883,12 @@ let header_of_ast ~flags ~parser:p state_descriptor quotation_descriptor hoas_de
   (* let state = State.set Symbols.table state (Symbols.global_table ()) in *)
   (* a file accumulated by two texts of builtins (e.g. by two files of a
      prelude) is in the header once *)
-  let seen = ref StrSet.empty in
+  let seen = ref StrMap.empty in
   builtins |> List.fold_left (fun header builtins ->
     scoped_units_of_builtins ~flags ~header builtins |> List.fold_left (fun (state,base as header) scoped ->
     let digest = scoped_program_digest scoped in
-    if StrSet.mem digest !seen then header else begin
-    seen := StrSet.add digest !seen;
+    if StrMap.mem digest !seen then header else begin
+    seen := StrMap.add digest header !seen;
     let u = without_errors (fun errs -> unit_or_header_of_scoped ~errs ~base state scoped) in
     print_unit flags u;
     let u = without_errors (fun errs -> Check.check ~errs ~flags state ~base u) in
@@ -2897,6 +2901,8 @@ let header_of_ast ~flags ~parser:p state_descriptor quotation_descriptor hoas_de
   |> fun (state, base) -> D.State.set header_units state !seen, base
 
 let empty_base ~header:b = b
+
+let header_prefix ~header:(s, _) sp = StrMap.find_opt (scoped_program_digest sp) (D.State.get header_units s)
 
 let unit_of_scoped ~flags ~header:(s, u) p : unchecked_compilation_unit * error list * warning list =
   with_errors ~flags (fun errs ->
@@ -2939,7 +2945,7 @@ let program_of_ast ~flags ~header:(header : State.t * Assembled.program) p : pro
             print_unit flags u;
             let u = Check.check ~errs ~flags st ~base u in
             Assemble.extend ~errs flags st base u, StrSet.add p.digest seen))
-        (header, units) in
+        (header, StrMap.fold (fun d _ s -> StrSet.add d s) units StrSet.empty) in
     header)
 
 let total_type_checking_time { WithMain.total_type_checking_time = x } = x

@@ -1,0 +1,1 @@
+main :- pre.twice 2 X, lib.double X Y, print Y.

@@ -488,6 +488,13 @@ module LSP : sig
       contents have. *)
   val accumulated : Ast.program -> (Ast.Loc.t * string list) list
 
+  (** [header_prefix ~elpi sp], when [sp] is a unit of the header (the
+      builtins and the files they accumulate, e.g. a prelude), is the header
+      before it: the base on which to check its text again, e.g. a file of the
+      prelude opened in an editor. [Compile.scope_ast] drops the files a
+      program accumulates that are in the header, not the program itself. *)
+  val header_prefix : elpi:Setup.elpi -> Compile.scoped_program -> Compile.program option
+
 end
 
 module Data : sig

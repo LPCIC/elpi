@@ -1,0 +1,4 @@
+% the prelude of the project preaccproj
+accumulate "+/lib".
+func pre.twice int -> int.
+pre.twice N M :- lib.double N M.
