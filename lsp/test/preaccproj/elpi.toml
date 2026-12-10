@@ -1,0 +1,4 @@
+# a prelude that accumulates a file (lib.elpi): opened in the editor, the
+# file is checked on the prelude before it, not on one that has it already
+name = "preaccproj"
+prelude = ["+/pre"]

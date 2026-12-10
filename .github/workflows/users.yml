@@ -42,7 +42,7 @@ jobs:
         # OPAMWITHTEST applies to each of them
         - name: Pin the users
           run: |
-            opam pin add -n rocq-elpi                  https://github.com/LPCIC/coq-elpi.git#elpi-json
+            opam pin add -n rocq-elpi                  https://github.com/LPCIC/coq-elpi.git#master
             opam pin add -n rocq-stdlib                https://github.com/rocq-prover/stdlib.git#master
             opam pin add -n coq-stdlib                 https://github.com/rocq-prover/stdlib.git#master
             opam pin add -n rocq-hierarchy-builder     https://github.com/math-comp/hierarchy-builder.git#master
@@ -94,10 +94,10 @@ jobs:
           env:
             OPAMWITHTEST: false
 
-        - run: opam pin --ignore-constraints-on elpi            add rocq-elpi              https://github.com/LPCIC/coq-elpi.git#elpi-json
+        - run: opam pin --ignore-constraints-on elpi            add rocq-elpi              https://github.com/LPCIC/coq-elpi.git#master
         - run: opam pin --ignore-constraints-on elpi            add rocq-stdlib            https://github.com/rocq-prover/stdlib.git#master
         - run: opam pin --ignore-constraints-on elpi            add coq-stdlib             https://github.com/rocq-prover/stdlib.git#master
-        - run: opam pin --ignore-constraints-on elpi,coq-stdlib add coq-trocq-std          https://github.com/gares/trocq.git#elpi-4.1-lsp
+        - run: opam pin --ignore-constraints-on elpi,coq-stdlib add coq-trocq-std          https://github.com/rocq-community/trocq.git#master
 
     # test-users-br:
     #   name: "test users: bluerock.io"

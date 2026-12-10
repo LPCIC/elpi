@@ -273,6 +273,9 @@ let compile ~instance:{ elpi; cache } ~path ~accumulated ast =
       flags.Compile.max_errors flags.Compile.skip_det_checking extend in
   let _, _, errors, warnings, infos =
     List.fold_left (fun (key, base, errors, warnings, infos) sp ->
+        (* a file of the prelude (all the files it accumulates are there too)
+           is checked on the prelude before it, not on itself *)
+        let base = Option.value ~default:base (LSP.header_prefix ~elpi sp) in
         let key = Digest.string (key ^ Compile.scoped_program_digest sp) in
         let c = compile_unit ~extend ~elpi ~cache ~flags ~key ~base:base sp in
         key, c.extended, errors @ c.errors, warnings @ c.warnings, c.info :: infos)

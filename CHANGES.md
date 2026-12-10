@@ -4,6 +4,14 @@
   - Fix: a file of the prelude (of `elpi.toml`, or given as builtins as in
     Rocq-Elpi) opened in the editor no longer reports its macros as
     declared twice
+  - Fix: a file of the prelude, or one it accumulates (e.g. `elpi-ltac.elpi`
+    of Rocq-Elpi), opened in the editor is checked on the prelude before it:
+    it used to be skipped (no hover, no diagnostics)
+- API:
+  - New: `LSP.header_prefix`, the header before one of its units
+  - Change: `Compile.scope_ast` keeps the program itself when it is a unit
+    of the header (the files it accumulates that are there are still
+    dropped)
 - Compiler:
   - Change: a macro can be declared again with the same body, also in the
     same file; with another body it is still an error
