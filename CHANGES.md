@@ -1,4 +1,4 @@
-# Unreleased
+# v4.1.2 (december 2026)
 
 - LSP:
   - Fix: a file of the prelude (of `elpi.toml`, or given as builtins as in
@@ -7,6 +7,8 @@
   - Fix: a file of the prelude, or one it accumulates (e.g. `elpi-ltac.elpi`
     of Rocq-Elpi), opened in the editor is checked on the prelude before it:
     it used to be skipped (no hover, no diagnostics)
+- Indexing:
+  - default to 2^31-1 instead of 2^64-1 so to be nice to wasm compiler
 - API:
   - New: `LSP.header_prefix`, the header before one of its units
   - Change: `Compile.scope_ast` keeps the program itself when it is a unit
