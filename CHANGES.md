@@ -1,4 +1,4 @@
-# Unreleased
+# v4.1.2 (december 2026)
 
 - LSP:
   - Fix: a file of the prelude (of `elpi.toml`, or given as builtins as in
