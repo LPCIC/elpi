@@ -59,15 +59,21 @@ TIMEOUT=90.0
 PROMOTE=false
 LN_NB=-1
 STOP_ON_FST_ERROR=false
-PWD=$(shell pwd)
+# the test runner (tests/test.exe) is a native program, also on Windows, where
+# make runs in Cygwin or MSYS2: it needs paths like C:/a/b, not /cygdrive/c/a/b,
+# and the .exe at the end of the names of programs
+NATIVE_PATH=$(if $(shell type -P cygpath 2>/dev/null),cygpath -m,echo)
+EXE=$(if $(filter Windows_NT,$(OS)),.exe,)
+PWD=$(shell $(NATIVE_PATH) "$$(pwd)")
 RUNNERS=\
   $(wildcard $(PWD)/_build/git/*/$(BUILD)/tests/sources/*.exe.git.*.exe) \
   $(wildcard $(PWD)/$(BUILD)/tests/sources/*.exe) \
-  $(PWD)/$(INSTALL)/bin/elpi \
-  $(PWD)/$(INSTALL)/bin/elpi-trace-elaborator \
+  $(PWD)/$(INSTALL)/bin/elpi$(EXE) \
+  $(PWD)/$(INSTALL)/bin/elpi-trace-elaborator$(EXE) \
   $(addprefix $(PWD)/,$(wildcard _build/git/*/$(INSTALL)/bin/elpi.git.*)) \
   $(shell if type tjsim >/dev/null 2>&1; then type -P tjsim; else echo; fi)
-TIME=--time $(shell if type -P gtime >/dev/null 2>&1; then type -P gtime; else echo /usr/bin/time; fi)
+# cygpath adds the .exe by itself when the file exists: do not add it twice
+TIME=--time $(patsubst %.exe,%,$(shell $(NATIVE_PATH) "$$(type -P gtime 2>/dev/null || echo /usr/bin/time)"))$(EXE)
 STACK=1114112
 
 DUNE_OPTS=
