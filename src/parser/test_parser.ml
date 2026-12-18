@@ -421,4 +421,7 @@ let () =
   check "/p/_build/default/src/a.elpi" "/p/src/a.elpi";
   check "/p/_build/default" "/p";
   check "/p/src/a.elpi" "/p/src/a.elpi";
-  check "/p/_build/install/default/lib/pkg/a.elpi" "/p/_build/install/default/lib/pkg/a.elpi"
+  check "a" "a";
+  check "/p/_build/p-1.0/_build/default/src/a.elpi" "/p/_build/p-1.0/src/a.elpi";
+  check "/p/_build/install/default/lib/pkg/a.elpi" "/p/_build/install/default/lib/pkg/a.elpi";
+  check "/p/_build/p-1.0/_build/install/default/lib/a.elpi" "/p/_build/p-1.0/_build/install/default/lib/a.elpi"

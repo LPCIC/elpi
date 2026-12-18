@@ -79,15 +79,17 @@ let reference_of_string s =
   else Path s
 
 
-(* the name of a file in the locations of its contents: without the first
-   /_build/CONTEXT, so that a file that dune copied is named as its source;
+(* the name of a file in the locations of its contents: without the last
+   /_build/CONTEXT, so that a file that dune copied is named as its source (the
+   last, since the sources can be in a _build themselves: dune-release unpacks
+   and tests the archive in _build/NAME-VERSION);
    but /_build/install/..., where dune puts the files of the packages, is not
    a copy of the sources (the path without it is not a file) *)
 let cleanup_fname filename =
   let marker = "/_build/" in
   let n = String.length filename and m = String.length marker in
-  let rec find i = if i + m > n then None else if String.equal (String.sub filename i m) marker then Some i else find (i + 1) in
-  match find 0 with
+  let rec find i = if i < 0 then None else if String.equal (String.sub filename i m) marker then Some i else find (i - 1) in
+  match find (n - m) with
   | None -> filename
   | Some i ->
       let j = match String.index_from_opt filename (i + m) '/' with Some j -> j | None -> n in

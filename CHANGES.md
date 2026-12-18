@@ -3,6 +3,10 @@
 - Build:
   - Fix: `make tests` on Windows (Cygwin, MSYS2) passes to the test runner
     native paths (`C:/...`) and the names of programs with `.exe`
+- Parser:
+  - Fix: the file names in locations when the sources are themselves in a
+    `_build` directory, as when `dune-release` tests the archive: the last
+    `_build/CONTEXT` is dropped, not the first
 
 # v4.1.2 (december 2026)
 
