@@ -119,15 +119,10 @@ jobs:
 #
 # The test suite of elpi, and dune runtest (the plugins, elpi-json...)
 
-      - name: Test elpi on Unix
-        if: runner.os != 'Windows'
+      # on Windows too: the Makefile gives the test runner native paths
+      # (as opam does, with a plain make tests)
+      - name: Test elpi
         run: opam exec -- make tests RUNNERS='dune ${{ env.workspace }}/elpi-${{ matrix.ocaml-compiler }}-${{ runner.os }}.exe ${{ env.workspace }}/elpi-trace-elaborator-${{ matrix.ocaml-compiler }}-${{ runner.os }}.exe'
-
-      - name: Test elpi on Windows
-        if: runner.os == 'Windows'
-        run: |
-          opam exec -- ls -l tests/sources/*.elpi
-          opam exec -- make tests PWD=${{ env.workspace }} RUNNERS='dune ${{ env.workspace }}/elpi-${{ matrix.ocaml-compiler }}-${{ runner.os }}.exe ${{ env.workspace }}/elpi-trace-elaborator-${{ matrix.ocaml-compiler }}-${{ runner.os }}.exe' TIME=--time=C:/.opam/.cygwin/root/bin/time.exe
 
       - name: Rename binary
         run: |

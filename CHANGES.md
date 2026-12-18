@@ -1,3 +1,9 @@
+# Unreleased
+
+- Build:
+  - Fix: `make tests` on Windows (Cygwin, MSYS2) passes to the test runner
+    native paths (`C:/...`) and the names of programs with `.exe`
+
 # v4.1.2 (december 2026)
 
 - LSP:
