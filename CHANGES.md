@@ -1,4 +1,4 @@
-# Unreleased
+# v4.1.3 (december 2026)
 
 - Build:
   - Fix: `make tests` on Windows (Cygwin, MSYS2) passes to the test runner
