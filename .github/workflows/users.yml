@@ -68,6 +68,9 @@ jobs:
     # downgrades Rocq to 9.2 and Trocq does not build there (dependent
     # inversion in Param_arrow.v). Its examples need math-comp, hence
     # rocq-micromega-plugin, so they are not built.
+    # The stdlib is pinned to its last commit that does not depend on
+    # rocq-micromega-plugin (before rocq-prover/stdlib#251), for the same
+    # reason: back to master when Trocq builds with that plugin.
     test-users-trocq:
         name: "test users: trocq"
         runs-on: ubuntu-latest
@@ -95,8 +98,8 @@ jobs:
             OPAMWITHTEST: false
 
         - run: opam pin --ignore-constraints-on elpi            add rocq-elpi              https://github.com/LPCIC/coq-elpi.git#master
-        - run: opam pin --ignore-constraints-on elpi            add rocq-stdlib            https://github.com/rocq-prover/stdlib.git#master
-        - run: opam pin --ignore-constraints-on elpi            add coq-stdlib             https://github.com/rocq-prover/stdlib.git#master
+        - run: opam pin --ignore-constraints-on elpi            add rocq-stdlib            https://github.com/rocq-prover/stdlib.git#0dc0504f7b8f3c12bb1a95cabc496e9399da6863
+        - run: opam pin --ignore-constraints-on elpi            add coq-stdlib             https://github.com/rocq-prover/stdlib.git#0dc0504f7b8f3c12bb1a95cabc496e9399da6863
         - run: opam pin --ignore-constraints-on elpi,coq-stdlib add coq-trocq-std          https://github.com/rocq-community/trocq.git#master
 
     # test-users-br:
