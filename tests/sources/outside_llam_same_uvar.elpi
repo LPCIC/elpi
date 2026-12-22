@@ -1,0 +1,11 @@
+% Issue #519 (a): F s1..sn = F t1..tn with arguments that are not names is
+% outside the pattern fragment: pruning the positions that differ would make
+% F constant, losing F := f\ f c.
+
+kind i type.
+type c i.
+
+main :-
+  F (x\ x) = F (x\ c),
+  (u\ F u) = (u\ u c),
+  print F.

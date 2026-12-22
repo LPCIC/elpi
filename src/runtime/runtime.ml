@@ -1475,14 +1475,12 @@ let rec is_flex ~depth =
 *)
 
 
-(* Tests is args are in the L_\lambda fragment and produces a map from
- *  constants to int.  The idea being that an UVar of level lvl also sees
- *  all the constants in the map, and the associated int is their position
- *  in the list of arguments starting from 0 *)
-let is_llam lvl args adepth bdepth depth left e =
+(* the constant an argument of a flexible term is, after dereferencing, or
+   RestrictionFailure *)
+let deref_to_const adepth bdepth depth left e =
   let to_ = if left then adepth+depth else bdepth+depth in
   let get_con = function Const x -> x | _ -> raise RestrictionFailure in
-  let deref_to_const = function
+  function
     | UVar ({ contents = t } as r, args) when t != C.dummy ->
         get_con (deref_uv ~to_ r args)
     | AppUVar ({ contents = t } as r, args) when t != C.dummy ->
@@ -1493,7 +1491,18 @@ let is_llam lvl args adepth bdepth depth left e =
         get_con (deref_apparg ~from:adepth ~to_ e.(i) args )
     | Const x -> if not left && x >= bdepth then x + (adepth-bdepth) else x
     | _ -> raise RestrictionFailure
-  in
+
+(* Tests if args are all constants, not necessarily distinct *)
+let are_names args adepth bdepth depth left e =
+  try List.iter (fun x -> ignore (deref_to_const adepth bdepth depth left e x)) args; true
+  with RestrictionFailure -> false
+
+(* Tests is args are in the L_\lambda fragment and produces a map from
+ *  constants to int.  The idea being that an UVar of level lvl also sees
+ *  all the constants in the map, and the associated int is their position
+ *  in the list of arguments starting from 0 *)
+let is_llam lvl args adepth bdepth depth left e =
+  let deref_to_const = deref_to_const adepth bdepth depth left e in
   let rec aux n = function
     | [] -> []
     | x :: xs ->
@@ -1509,6 +1518,10 @@ let is_llam lvl args adepth bdepth depth left e =
   res
 
 let rec mknLam n t = if n = 0 then t else mknLam (n-1) (Lam t)
+
+(* bind met a variable applied outside the pattern fragment, and could not
+   assign it: the problem is outside the fragment, not without solution *)
+exception OutsideFragment of uvar
 
 (* [bind r args ... t] generates a term \args.t' to be assigned to r.
  * r is the variable being assigned
@@ -1671,7 +1684,11 @@ let bind ~argsdepth r l a d delta b left t e =
                * return the non reduced but bound as in the other if branch *)
               mkAppUVar r' args_here
         end else begin
-          mkAppUVar r (smart_map (bind b delta w) orig_args)
+          (* not a pattern: a name of its arguments out of the scope of the
+             variable being assigned does not mean there is no solution, the
+             other may be pruned away by r *)
+          try mkAppUVar r (smart_map (bind b delta w) orig_args)
+          with RestrictionFailure -> raise (OutsideFragment r)
         end
   end] in
     let v = mknLam new_lams (bind b delta 0 t) in
@@ -1697,6 +1714,17 @@ let error_msg_hard_unif a b =
   ") Pass -delay-problems-outside-pattern-fragment (elpi command line utility) "^
   "or set delay_outside_fragment to true (Elpi_API) in order to delay "^
   "(deprecated, for Teyjus compatibility)."
+
+(* a = b is outside the pattern fragment: suspend it on the blockers, or
+   stop with an error *)
+let hard_unif_problem ~oc ~argsdepth ~matching ~depth ~adepth ~bdepth e a b blockers =
+  if !delay_hard_unif_problems then begin
+    Fmt.fprintf Fmt.std_formatter "HO unification delayed: %a = %a\n%!"
+      (uppterm depth [] ~argsdepth empty_env) a (uppterm depth [] ~argsdepth e) b ;
+    let kind = Unification {adepth = adepth+depth; env = e; bdepth = bdepth+depth; a; b; matching; oc} in
+    CS.declare_new { kind; blockers };
+    true
+  end else error (error_msg_hard_unif a b)
 
 let rec deref_head ~depth = function
   | UVar ({ contents = t } as r, ano)
@@ -1821,6 +1849,13 @@ let rec unif ~oc argsdepth matching depth adepth a bdepth b e =
      when r1 == r2 && !!r1 == C.dummy -> unif ~oc argsdepth matching depth adepth (AppUVar(r1,C.mkinterval r1.vardepth xs 0)) bdepth b e
    | AppUVar(r1,xs), UVar(r2,ys)
      when r1 == r2 && !!r1 == C.dummy -> unif ~oc argsdepth matching depth adepth a bdepth (AppUVar(r1,C.mkinterval r1.vardepth ys 0)) e
+   | AppUVar(r1,xs), AppUVar(r2,ys)
+     when r1 == r2 && !!r1 == C.dummy &&
+       not (are_names xs adepth bdepth depth true e &&
+            are_names ys adepth bdepth depth false e) ->
+       (* pruning the positions that differ is correct only if the arguments
+          are names (rigid, distinct when different), not e.g. x\ x and x\ c *)
+       hard_unif_problem ~oc ~argsdepth ~matching ~depth ~adepth ~bdepth e a b [r1]
    | AppUVar(r1,xs), AppUVar(r2,ys)
      when r1 == r2 && !!r1 == C.dummy ->
        let pruned = ref false in
@@ -1993,6 +2028,8 @@ let rec unif ~oc argsdepth matching depth adepth a bdepth b e =
          e.(i) <- UVar(r,0);
          try bind ~argsdepth r args adepth depth delta bdepth false other e
          with RestrictionFailure -> false
+         | OutsideFragment r' ->
+           hard_unif_problem ~oc ~argsdepth ~matching ~depth ~adepth ~bdepth e a b (if r == r' then [r] else [r;r'])
        else if !delay_hard_unif_problems then begin
        Fmt.fprintf Fmt.std_formatter "HO unification delayed: %a = %a\n%!"
          (uppterm depth [] ~argsdepth empty_env) a (uppterm depth [] ~argsdepth e) b ;
@@ -2018,6 +2055,8 @@ let rec unif ~oc argsdepth matching depth adepth a bdepth b e =
           let b = move ~from:(depth+bdepth) ~to_:(depth+adepth) ~argsdepth e b in
           unif ~oc argsdepth matching depth adepth a adepth b e
          | RestrictionFailure -> false
+         | OutsideFragment r' ->
+           hard_unif_problem ~oc ~argsdepth ~matching ~depth ~adepth ~bdepth e a b (if r == r' then [r] else [r;r'])
        else if !delay_hard_unif_problems then begin
        Fmt.fprintf Fmt.std_formatter "HO unification delayed: %a = %a\n%!"
          (uppterm depth [] ~argsdepth empty_env) a (uppterm depth [] ~argsdepth empty_env) b ;
@@ -2036,6 +2075,8 @@ let rec unif ~oc argsdepth matching depth adepth a bdepth b e =
           let a = hmove ~from:(depth+adepth) ~to_:(depth+bdepth) a in
           unif ~oc argsdepth matching depth bdepth a bdepth b e
          | RestrictionFailure -> false
+         | OutsideFragment r' ->
+           hard_unif_problem ~oc ~argsdepth ~matching ~depth ~adepth ~bdepth e a b (if r == r' then [r] else [r;r'])
         else if !delay_hard_unif_problems then begin
        Fmt.fprintf Fmt.std_formatter "HO unification delayed: %a = %a\n%!"
          (uppterm depth [] ~argsdepth empty_env) a (uppterm depth [] ~argsdepth e) b ;

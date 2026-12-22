@@ -301,3 +301,29 @@ let () = declare "bug-256"
   ~description:"move/unif"
     ~expectation:Success
   ()
+
+let () = declare "outside_llam_same_uvar"
+  ~source_elpi:"outside_llam_same_uvar.elpi"
+  ~description:"F s1..sn = F t1..tn, not names, is outside the pattern fragment (#519)"
+  ~expectation:Test.(FailureOutput (Str.regexp_string "outside the pattern fragment"))
+  ()
+
+let () = declare "outside_llam_same_uvar_delay"
+  ~source_elpi:"outside_llam_same_uvar.elpi"
+  ~description:"F s1..sn = F t1..tn, not names, is delayed (#519)"
+  ~expectation:Test.(SuccessOutput (Str.regexp_string "c0 \\ c0 c"))
+  ~outside_llam:true
+  ()
+
+let () = declare "outside_llam_bind"
+  ~source_elpi:"outside_llam_bind.elpi"
+  ~description:"a non pattern inside the term bound to a pattern is outside the fragment (#519)"
+  ~expectation:Test.(FailureOutput (Str.regexp_string "outside the pattern fragment"))
+  ()
+
+let () = declare "outside_llam_bind_delay"
+  ~source_elpi:"outside_llam_bind.elpi"
+  ~description:"a non pattern inside the term bound to a pattern is delayed (#519)"
+  ~expectation:Test.(SuccessOutput (Str.regexp_string "c0 \\ c"))
+  ~outside_llam:true
+  ()

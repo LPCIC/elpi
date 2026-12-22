@@ -2,6 +2,9 @@
 
 - Runtime:
   - Fix: pruning of the same uvar on both sides (#517)
+  - Fix: two unification problems outside the pattern fragment failed instead
+    of raising the "outside the pattern fragment" error (or being delayed):
+    `F (x\ x) = F (x\ c)` and `X u = G (g v)` (#519)
 
 # v4.1.3 (december 2026)
 
