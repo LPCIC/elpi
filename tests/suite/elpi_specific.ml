@@ -787,3 +787,9 @@ let () = declare "quotation_unknown"
   ~description:"{{:name ... }} with no quotation name is an error"
   ~expectation:Test.(FailureOutput (Str.regexp_string "{{:nosuch ... }}: no quotation nosuch"))
   ()
+
+let () = declare "same_uvar_pruning"
+  ~source_elpi:"same_uvar_pruning.elpi"
+  ~description:"F s1..sn = F t1..tn keeps the positions where si and ti agree (#517)"
+  ~expectation:Test.(SuccessOutput (Str.regexp_string "ok"))
+  ()
