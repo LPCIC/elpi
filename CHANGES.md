@@ -5,6 +5,9 @@
   - Fix: `std.findall` gives each solution its own fresh variables: the search
     for the next solutions no longer binds the variables of the previous ones
     (`p V V.  p 5 6.` gave `[p 5 5, p 5 6]` for `std.findall (p _ _) L`)
+  - Fix: two unification problems outside the pattern fragment failed instead
+    of raising the "outside the pattern fragment" error (or being delayed):
+    `F (x\ x) = F (x\ c)` and `X u = G (g v)` (#519)
 
 # v4.1.3 (december 2026)
 
