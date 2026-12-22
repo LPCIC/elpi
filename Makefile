@@ -231,8 +231,9 @@ git/%:
 	cd "_build/git/elpi-$*" && git checkout "$*"
 	cd "_build/git/elpi-$*" && \
 	  if [ -f dune ]; then \
-	    make build DUNE_OPTS="$(DUNE_OPTS) --root .";\
-	    (cd _build/install/default/bin/; ln -sf elpi elpi.git.$*); \
+	    dune build $(DUNE_OPTS) --root . --only-packages elpi @install && \
+	    if [ -d tests/sources ]; then dune build $(DUNE_OPTS) --root . --only-packages elpi @tests/sources/all; fi && \
+	    (cd _build/install/default/bin/; ln -sf elpi elpi.git.$*) && \
 	    (cd _build/default/tests/sources; for x in *.exe; do ln -sf $$x $$x.git.$*.exe; done) \
 	  else \
 	    make; \
