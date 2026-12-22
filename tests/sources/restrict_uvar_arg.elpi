@@ -1,0 +1,10 @@
+% Issue #518: restricting F Y out of z, with Y a variable created outside of
+% z: Y cannot mention z, the restriction is deterministic.
+
+data i.
+symb c : i.
+
+main :-
+  (z\ X1) = (z\ F1 Y1), X1 == F1 Y1,
+  (z\ F2 Y2) = (z\ X2), X2 == F2 Y2,
+  (pi y\ (z\ X3) = (z\ F3 Y3)), X3 == F3 Y3.

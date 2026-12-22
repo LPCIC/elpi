@@ -8,6 +8,10 @@
   - Fix: two unification problems outside the pattern fragment failed instead
     of raising the "outside the pattern fragment" error (or being delayed):
     `F (x\ x) = F (x\ c)` and `X u = G (g v)` (#519)
+  - Fix: the anomaly "Non deterministic pruning" on the restriction of a
+    variable applied to variables: `(z\ X) = (z\ F Y)` is solved when `Y`
+    cannot see `z`, otherwise (e.g. `(z\ X) = (z\ F (G z))`) it is outside
+    the pattern fragment (#518)
 - Parser:
   - Fix: the file names in locations drop `_build/CONTEXT` only when the
     source exists: a source whose path contains `_build` (e.g. a clone in

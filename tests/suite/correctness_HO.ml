@@ -327,3 +327,22 @@ let () = declare "outside_llam_bind_delay"
   ~expectation:Success
   ~outside_llam:true
   ()
+
+let () = declare "restrict_uvar_arg"
+  ~source_elpi:"restrict_uvar_arg.elpi"
+  ~description:"restriction of F Y with Y that cannot see the binder (#518)"
+  ~expectation:Success
+  ()
+
+let () = declare "outside_llam_restrict"
+  ~source_elpi:"outside_llam_restrict.elpi"
+  ~description:"non deterministic restriction is outside the pattern fragment (#518)"
+  ~expectation:Test.(FailureOutput (Str.regexp_string "outside the pattern fragment"))
+  ()
+
+let () = declare "outside_llam_restrict_delay"
+  ~source_elpi:"outside_llam_restrict.elpi"
+  ~description:"non deterministic restriction is delayed and resumed (#518)"
+  ~expectation:Success
+  ~outside_llam:true
+  ()
