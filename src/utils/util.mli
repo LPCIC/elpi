@@ -305,6 +305,11 @@ val set_err_formatter : Format.formatter -> unit
 val set_formatters_maxcols : int -> unit
 val set_formatters_maxbox : int -> unit
 
+(** The exceptions of the host that a catch-all handler must let through, e.g.
+    a timeout raised by a signal handler. None by default. *)
+val set_critical_exception : (exn -> bool) -> unit
+val is_critical_exception : exn -> bool
+
 (* ****************** external data *****************)
 
 module CData : sig

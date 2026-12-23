@@ -358,6 +358,10 @@ let set_formatters_maxbox i =
 let set_std_formatter f = std_fmt := f
 let set_err_formatter f = err_fmt := f
 
+let critical_exception = ref (fun (_ : exn) -> false)
+let set_critical_exception f = critical_exception := f
+let is_critical_exception e = !critical_exception e
+
 let printf x = Format.fprintf !std_fmt x
 let eprintf x = Format.fprintf !err_fmt x
 

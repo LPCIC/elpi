@@ -101,6 +101,12 @@ let () = declare "builtin_lookup"
   ~expectation:Test.(SuccessOutput (Str.regexp_string "hyp 3"))
   ()
 
+let () = declare "critical_exception"
+  ~source_dune:"critical_exception.exe"
+  ~description:"the printer lets the critical exceptions of the host through"
+  ~expectation:Test.(SuccessOutput (Str.regexp_string "all critical exception cases ok"))
+  ()
+
 let () = declare "plugins"
   ~source_dune:"plugins.exe"
   ~description:"accumulate \"+pkg\" and \"+pkg/path\": plugins (static, on demand, stubs) and package files"

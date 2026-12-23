@@ -128,6 +128,7 @@ let usage =
 let set_std_formatter = Util.set_std_formatter
 let set_err_formatter fmt =
   Util.set_err_formatter fmt; Trace_ppx_runtime.Runtime.(set_trace_output TTY fmt)
+let set_critical_exception = Util.set_critical_exception
 
 end
 

@@ -382,7 +382,8 @@ let xppterm ~nice ?(pp_ctx = { Data.uv_names; table = ! C.table }) ?(min_prec=mi
     | CData d -> CData.pp f d
     | Discard -> Fmt.fprintf f "_"
   in
-    try aux min_prec depth0 f t with e -> Fmt.fprintf f "EXN PRINTING: %s" (Printexc.to_string e)
+    try aux min_prec depth0 f t
+    with e when not (Util.is_critical_exception e) -> Fmt.fprintf f "EXN PRINTING: %s" (Printexc.to_string e)
 ;;
 
 let ppterm = xppterm ~nice:false
