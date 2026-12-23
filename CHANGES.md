@@ -2,6 +2,10 @@
 
 - Runtime:
   - Fix: pruning of the same uvar on both sides (#517)
+  - Fix: the printer of terms no longer catches the exceptions of the host,
+    such as a timeout or Ctrl-C raised by a signal handler while a term is
+    printed (e.g. by `term_to_string`): they were turned into the text
+    `EXN PRINTING: ...` and lost
 
 # v4.1.3 (december 2026)
 

@@ -132,6 +132,10 @@ type 'args deref_uv_fun =
 type 'args deref_arg_fun =
   ?oc:occur_check -> from:int -> to_:int -> term -> 'args -> term
 
+(* raised by the dereference of an UVar when a pruning fails (see HO); the
+   pretty printer dereferences, so it can see it too *)
+exception RestrictionFailure
+
 module Pp : sig
 
   (* Low level printing *)
@@ -382,7 +386,12 @@ let xppterm ~nice ?(pp_ctx = { Data.uv_names; table = ! C.table }) ?(min_prec=mi
     | CData d -> CData.pp f d
     | Discard -> Fmt.fprintf f "_"
   in
-    try aux min_prec depth0 f t with e -> Fmt.fprintf f "EXN PRINTING: %s" (Printexc.to_string e)
+    (* Catch only the errors of printing itself: an asynchronous exception
+       raised by a signal handler of the host (a timeout, Ctrl-C) must go
+       through, or the host loses it. *)
+    try aux min_prec depth0 f t
+    with (Not_found | Failure _ | Invalid_argument _ | ElpiError _ | RestrictionFailure) as e ->
+      Fmt.fprintf f "EXN PRINTING: %s" (Printexc.to_string e)
 ;;
 
 let ppterm = xppterm ~nice:false
@@ -798,8 +807,6 @@ let deterministic_restriction e ~args_safe t =
  in
   try aux t ; true
   with NonMetaClosed -> false
-
-exception RestrictionFailure
 
 let occurr_check r1 r2 =
   match r1 with
