@@ -1,0 +1,12 @@
+% Issue #519 (b): a flexible term that is not a pattern, inside the term
+% assigned to a pattern, may contain names out of the scope of the assigned
+% variable: they may be pruned away, the problem is outside the fragment.
+
+kind i type.
+type c i.
+type g i -> i.
+
+main :-
+  (u\ v\ X u) = (u\ v\ G (g v)),
+  G = (y\ c),
+  print X.
