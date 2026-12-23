@@ -1,0 +1,36 @@
+% Issue #517: F s1..sn = F t1..tn, same unification variable on both sides,
+% in the pattern fragment: F must keep only the positions where si and ti
+% agree, as the variables bound by its own lambdas.
+
+kind i type.
+type a1, a2, a3 i.
+
+pred check string, (pred).
+check _ P :- P, !.
+check Name _ :- print "wrong unifier:" Name, fail.
+
+main :-
+  % neither side in binder order: F := x\ y\ z\ H y
+  (u\ v\ w\ F1 v w u) = (u\ v\ w\ F1 u w v),
+  check "F1 same" (F1 a2 a3 a1 == F1 a1 a3 a2),
+  check "F1 kept" (not (F1 a1 a1 a1 == F1 a1 a3 a1)),
+  % neither side in binder order, fewer arguments: F := x\ y\ H x
+  (u\ v\ w\ F2 w u) = (u\ v\ w\ F2 w v),
+  check "F2 same" (F2 a3 a1 == F2 a3 a2),
+  check "F2 kept" (not (F2 a1 a1 == F2 a3 a1)),
+  % one side in binder order: F := x\ y\ z\ H x
+  (u\ v\ w\ F3 u v w) = (u\ v\ w\ F3 u w v),
+  check "F3 same" (F3 a1 a2 a3 == F3 a1 a3 a2),
+  check "F3 kept" (not (F3 a1 a1 a1 == F3 a3 a1 a1)),
+  % two kept positions, neither side in binder order: F := x\ y\ z\ t\ H x t
+  (p\ q\ r\ s\ F4 s r q p) = (p\ q\ r\ s\ F4 s q r p),
+  check "F4 same" (F4 a3 a2 a1 a1 == F4 a3 a1 a2 a1),
+  check "F4 kept 0" (not (F4 a1 a1 a1 a1 == F4 a3 a1 a1 a1)),
+  check "F4 kept 3" (not (F4 a1 a1 a1 a1 == F4 a1 a1 a1 a3)),
+  % F created under a pi (not at depth 0), names introduced by pi: its
+  % lambdas bind the names after x, F := y\ z\ H y
+  (pi x\ sigma F5\
+    (pi u v\ F5 v u = F5 v x),
+    check "F5 same" (F5 a1 a2 == F5 a1 a3),
+    check "F5 kept" (not (F5 a1 a1 == F5 a2 a1))),
+  print "ok".

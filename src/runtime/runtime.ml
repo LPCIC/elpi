@@ -1827,7 +1827,8 @@ let rec unif ~oc argsdepth matching depth adepth a bdepth b e =
        let filtered_args_rev = fold_left2i (fun i args x y ->
          let b = unif ~oc argsdepth matching depth adepth x bdepth y e in
          if not b then (pruned := true; args)
-         else x :: args
+         (* the i-th variable bound by the mknLam below, not the argument x *)
+         else C.mkConst (r1.vardepth + i) :: args
          ) [] xs ys in
        if !pruned then begin
          let len = List.length xs in
