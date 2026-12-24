@@ -358,9 +358,11 @@ let destConst = function Const x -> x | _ -> assert false
 
 (* Our ref data type: creation and dereference.  Assignment is defined
    After the constraint store, since assigning may wake up some constraints *)
-let oref =
+let oref, last_uvar_id =
   let uid = ref 0 in
-  fun ~depth:vardepth x -> incr uid; assert(!uid > 0); { vardepth; contents = x; uid_private = !uid }
+  (fun ~depth:vardepth x -> incr uid; assert(!uid > 0); { vardepth; contents = x; uid_private = !uid }),
+  (* ids grow: a uvar was created after another iff its id is larger *)
+  (fun () -> !uid)
 let (!!) { contents = x } = x
 
 (* Arg/AppArg point to environments, here the empty one *)

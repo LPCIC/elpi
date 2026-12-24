@@ -728,8 +728,9 @@ module HO : sig
 
   val full_deref : adepth:int -> env -> depth:int -> term -> term
 
-  (* freshens all uvars (unless keep_if_outside), discards blocker status *)
-  val copy_heap_drop_csts : depth:int -> ?keep_if_outside:uvar IntMap.t -> term -> term * uvar IntMap.t
+  (* freshens all uvars but the ones whose id is at most keep_older_than
+     (default 0: freshens all), discards blocker status *)
+  val copy_heap_drop_csts : depth:int -> ?keep_older_than:int -> term -> term * uvar IntMap.t
 
   (* Head of an heap term *)
   val deref_head : depth:int -> term -> term
@@ -1377,15 +1378,12 @@ and deref_arg ?oc ~from ~to_ t args =
 
 ;;
 
-let copy_heap_drop_csts ~depth ?keep_if_outside x =
-  let m : uvar IntMap.t ref =
-    match keep_if_outside with
-    | None -> ref IntMap.empty
-    | Some m -> ref m in
+let copy_heap_drop_csts ~depth ?(keep_older_than=0) x =
+  let m : uvar IntMap.t ref = ref IntMap.empty in
   let alloc_copy r =
     try IntMap.find (uvar_id r) !m
     with Not_found ->
-      if keep_if_outside <> None then r
+      if uvar_id r <= keep_older_than then r
       else
         let r' = oref ~depth:r.vardepth C.dummy in
         m := IntMap.add (uvar_id r) r' !m;
@@ -4375,7 +4373,10 @@ let make_runtime : ?max_steps: int -> ?delay_outside_fragment: bool -> executabl
 
   and findall depth p g s (gid[@trace]) gs next alts cutto_alts =
     [%spy "user:rule" ~rid ~gid pp_string "findall"];
-    let g, fresh_g = copy_heap_drop_csts ~depth g in (* so that Discard becomes a variable *)
+    (* uvars created from now on (copies of the uvars of g, uvars made by the
+       search) are freshened in each solution; older ones are kept shared *)
+    let outside = last_uvar_id () in
+    let g, _ = copy_heap_drop_csts ~depth g in (* so that Discard becomes a variable *)
     [%trace "findall" ~rid ("@[<hov 2>query: %a@]" (uppterm depth [] ~argsdepth:0 empty_env) g) begin
     let executable = {
       (* same program *)
@@ -4394,7 +4395,7 @@ let make_runtime : ?max_steps: int -> ?delay_outside_fragment: bool -> executabl
     let add_sol () =
       if get CS.Ugly.delayed <> [] then
         error "findall search must not declare constraint(s)";
-      let sol, _ = HO.copy_heap_drop_csts ~depth ~keep_if_outside:fresh_g g in
+      let sol, _ = HO.copy_heap_drop_csts ~depth ~keep_older_than:outside g in
       [%spy "findall solution:" ~rid ~gid (ppterm depth [] ~argsdepth:0 empty_env) g];
       solutions := sol :: !solutions in
     let alternatives = ref noalts in

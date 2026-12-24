@@ -2,6 +2,9 @@
 
 - Runtime:
   - Fix: pruning of the same uvar on both sides (#517)
+  - Fix: `std.findall` gives each solution its own fresh variables: the search
+    for the next solutions no longer binds the variables of the previous ones
+    (`p V V.  p 5 6.` gave `[p 5 5, p 5 6]` for `std.findall (p _ _) L`)
 
 # v4.1.3 (december 2026)
 
