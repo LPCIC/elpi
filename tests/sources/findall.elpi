@@ -9,6 +9,7 @@ pred test2.
 pred test3.
 pred test4.
 pred test5.
+pred test6.
 
 test1 :- std.findall (p _A _B) [p 1 1, p 1 2, p 2 2].
 test2 :- std.findall (p _ _) [p X 1, p 1 2, p 2 2], not(var X).
@@ -37,8 +38,15 @@ test5 :-
       (dprint A, std.spy (std.findall (q _ _Z) [q 2 X, q 1 Y]), same_var X Y).
 % this works because there is no restriction
 
+% each solution has its own fresh variables, the next search does not bind them
+pred r -> int, int.
+r V V.
+r 5 6.
+test6 :- std.findall (r _ _) [r X X, r 5 6], var X.
+
 main :- test1, print 1,
         test2, print 2,
         test3, print 3,
         test4, print 4,
-        test5, print 5.
+        test5, print 5,
+        test6, print 6.
