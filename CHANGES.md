@@ -12,6 +12,14 @@
     variable applied to variables: `(z\ X) = (z\ F Y)` is solved when `Y`
     cannot see `z`, otherwise (e.g. `(z\ X) = (z\ F (G z))`) it is outside
     the pattern fragment (#518)
+  - Fix: the printer of terms no longer catches the exceptions the host
+    declares critical with `Setup.set_critical_exception`, such as a timeout
+    or Ctrl-C raised by a signal handler while a term is printed (e.g. by
+    `term_to_string`): they were turned into the text `EXN PRINTING: ...` and
+    lost
+- API:
+  - New `Setup.set_critical_exception` to declare the exceptions of the host
+    that Elpi must not catch
 - Parser:
   - Fix: the file names in locations drop `_build/CONTEXT` only when the
     source exists: a source whose path contains `_build` (e.g. a clone in

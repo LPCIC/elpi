@@ -226,6 +226,15 @@ module Setup : sig
   val set_std_formatter : Format.formatter -> unit
   val set_err_formatter : Format.formatter -> unit
 
+  (** Declare the critical exceptions of the host, the ones ELPI must never
+      catch, e.g. a timeout or Ctrl-C raised by a signal handler.
+
+      The printer of terms turns an exception raised while printing into the
+      text [EXN PRINTING: ...], unless the given function returns [true] on
+      it: in that case the exception is propagated. By default no exception is
+      critical. The setting is global, a new call replaces the previous one. *)
+  val set_critical_exception : (exn -> bool) -> unit
+
 end
 
 module Error : sig
