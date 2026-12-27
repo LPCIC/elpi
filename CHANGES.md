@@ -1,4 +1,4 @@
-# Unreleased
+# v4.1.4 (december 2026)
 
 - Runtime:
   - Fix: pruning of the same uvar on both sides (#517)
