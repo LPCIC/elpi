@@ -462,7 +462,7 @@ let ast_of_builtins ~stubs ~(parser: (module Parse.Parser)) ~file_name =
       begin try Printf.eprintf "Excerpt of %s:\n%s\n" file_name
         (String.sub text loc.Util.Loc.line_starts_at
           Util.Loc.(loc.source_stop - loc.line_starts_at))
-      with _ -> (* loc could be bogus *) (); end
+      with e when not (Util.is_critical_exception e) -> (* loc could be bogus *) (); end
     | None -> () end;
     anomaly ?loc message
 
