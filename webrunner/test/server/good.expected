@@ -129,10 +129,15 @@ definition "double 3"+2 (the cursor is at 4:10):
   previewed 1:0-2:24
     | func double int -> int.
     | double X Y :- Y is X * 2
-definition "twice Y Z"+1 (the cursor is at 4:21): none
+definition "twice Y Z"+1 (the cursor is at 4:21):
   line 4:
                | main :- double 3 Y, twice Y Z, std.map [Z] (x\ y\ y = x) L, print "λ" L.
     cursor     |                      *
+  defined at file://$DIR/lib.elpi 0:0-0:21
+    | pred twice int -> int
+  previewed 0:0-1:23
+    | pred twice int -> int.
+    | twice X Y :- Y is X + X
 definition "double 3 Y"+9 (the cursor is at 4:17):
   line 4:
                | main :- double 3 Y, twice Y Z, std.map [Z] (x\ y\ y = x) L, print "λ" L.

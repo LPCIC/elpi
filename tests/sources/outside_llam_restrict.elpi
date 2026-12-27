@@ -1,0 +1,17 @@
+% Issue #518: restricting F (G z) out of z has two outcomes, G or F drops
+% its argument: the problem is outside the pattern fragment. Delayed, it is
+% resumed by the assignment of any of X, F, G.
+
+data i.
+symb c : i.
+
+pred r1.
+pred r2.
+pred r3.
+pred r4.
+r1 :- (z\ X) = (z\ F (G z)), G = (x\ c), X == F c.
+r2 :- (z\ X) = (z\ F (G z)), F = (x\ c), X == c.
+r3 :- (z\ X) = (z\ F (G z)), X = c, F = (x\ x), G c == c.
+r4 :- pi y\ sigma Y\ (z\ X) = (z\ F Y), Y = c, X == F c.
+
+main :- r1, r2, r3, r4.

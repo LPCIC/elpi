@@ -9,8 +9,9 @@ open Elpi_lexer_config
 exception ParseError of Util.Loc.t * string
 
 (* the name of a file in the locations of its contents (the parser removes
-   the build directory of dune from it) *)
-val cleanup_fname : string -> string
+   the build directory of dune from it, if the source exists: [exists],
+   default Sys.file_exists) *)
+val cleanup_fname : ?exists:(string -> bool) -> string -> string
 
 module type Parser = sig
   val goal : loc:Util.Loc.t -> text:string -> Ast.Goal.t

@@ -701,6 +701,9 @@ let (@::==) r v =
 
 module HO : sig
 
+  (* the unif problem is outside the fragment; the variables to wait for *)
+  exception OutsideFragment of uvar IntMap.t
+
   val unif : oc:bool -> argsdepth:int -> matching:bool -> (UUID.t[@trace]) -> int -> env -> int -> term -> term -> bool
 
   (* lift/restriction/heapification with occur_check *)
@@ -777,14 +780,49 @@ let rec in_fragment expected =
 
 exception NonMetaClosed
 
-let deterministic_restriction e ~args_safe t =
+(* the unif problem is outside the fragment; the variables to wait for *)
+exception OutsideFragment of uvar IntMap.t
+
+(* the unassigned variables of a term (in the env e), by their id *)
+let unassigned_uvars e t =
+  let rec aux acc = function
+    | Lam f -> aux acc f
+    | App (_,t,l) -> List.fold_left aux (aux acc t) l
+    | Cons (x,xs) -> aux (aux acc x) xs
+    | Builtin (_,l) -> List.fold_left aux acc l
+    | UVar (r,_) when !!r == C.dummy -> IntMap.add (uvar_id r) r acc
+    | AppUVar (r,l) when !!r == C.dummy -> List.fold_left aux (IntMap.add (uvar_id r) r acc) l
+    | UVar (r,_) -> aux acc !!r
+    | AppUVar (r,l) -> List.fold_left aux (aux acc !!r) l
+    | Arg (i,_) when e.(i) != C.dummy -> aux acc e.(i)
+    | AppArg (i,l) when e.(i) != C.dummy -> List.fold_left aux (aux acc e.(i)) l
+    | AppArg (_,l) -> List.fold_left aux acc l
+    | Arg _ | Const _ | Nil | Discard | CData _ -> acc in
+  aux IntMap.empty t
+
+(* the restriction of a flexible term has more outcomes: outside the fragment
+   (or an anomaly if there is nothing to wait for) *)
+let non_deterministic_restriction ~pp e t =
+  let m = unassigned_uvars e t in
+  if IntMap.is_empty m then anomaly (Fmt.asprintf "Non deterministic pruning, nothing to wait for: t=%a" pp t)
+  else raise (OutsideFragment m)
+
+(* the blockers of a problem outside the fragment: r and the variables in m *)
+let blockers_of r m = List.map snd (IntMap.bindings (IntMap.add (uvar_id r) r m))
+
+(* restricting t to [to_] has a single outcome: its unassigned variables
+   cannot see the constants that go away, e.g. a variable created outside
+   the binders being dropped; otherwise either the variable or the term that
+   contains it may lose the constant *)
+let deterministic_restriction e ~args_safe ~to_ t =
  let rec aux =
   function
     Lam f -> aux f
   | App (_,t,l) -> aux t; List.iter aux l
   | Cons (x,xs) -> aux x; aux xs
   | Builtin (_,l) -> List.iter aux l
-  | UVar (r,_) 
+  | UVar (r,n) when !!r == C.dummy && r.vardepth + n <= to_ -> ()
+  | UVar (r,_)
   | AppUVar (r,_) when !!r == C.dummy -> raise NonMetaClosed
   | UVar (r,_) -> aux !!r
   | AppUVar (r,l) -> aux !!r ; List.iter aux l
@@ -1067,7 +1105,7 @@ let rec move ~argsdepth (e:env) ?(oc=No) ~from ~to_ t =
        e.(i) <- v;
        if args == 0 then v else UVar(r,args)
     | AppArg(i, args) when
-      List.for_all (deterministic_restriction e ~args_safe:(argsdepth=to_)) args
+      List.for_all (deterministic_restriction e ~args_safe:(argsdepth=to_) ~to_) args
       ->
        let to_ = min argsdepth to_ in
        let args =
@@ -1079,10 +1117,7 @@ let rec move ~argsdepth (e:env) ?(oc=No) ~from ~to_ t =
        e.(i) <- v;
        mkAppUVar r args
     | AppArg _ ->
-       Fmt.fprintf Fmt.str_formatter
-        "Non deterministic pruning, delay to be implemented: t=%a, delta=%d%!"
-         (ppterm depth [] ~argsdepth e) x delta;
-       anomaly (Fmt.flush_str_formatter ())
+       non_deterministic_restriction ~pp:(ppterm depth [] ~argsdepth e) e x
 
     (* restriction/lifting of UVar *)
     | UVar (r,argsno) ->
@@ -1120,7 +1155,7 @@ let rec move ~argsdepth (e:env) ?(oc=No) ~from ~to_ t =
          mkAppUVar r args
        else if delta == 0 then
          AppUVar (r,smart_map (maux e depth) args)
-       else if List.for_all (deterministic_restriction e ~args_safe:(argsdepth=to_)) args then
+       else if List.for_all (deterministic_restriction e ~args_safe:(argsdepth=to_) ~to_) args then
           (* Code for deterministic restriction *)
 
           let pruned = ref (vardepth > to_) in
@@ -1152,12 +1187,8 @@ let rec move ~argsdepth (e:env) ?(oc=No) ~from ~to_ t =
           end else
             mkAppUVar r filteredargs_to
 
-       else begin
-        Fmt.fprintf Fmt.str_formatter
-         "Non deterministic pruning, delay to be implemented: t=%a, delta=%d%!"
-          (ppterm depth [] ~argsdepth e) x delta;
-        anomaly (Fmt.flush_str_formatter ())
-       end
+       else
+        non_deterministic_restriction ~pp:(ppterm depth [] ~argsdepth e) e x
   end]
   in
    maux e 0 t
@@ -1517,9 +1548,6 @@ let is_llam lvl args adepth bdepth depth left e =
 
 let rec mknLam n t = if n = 0 then t else mknLam (n-1) (Lam t)
 
-(* the unif problem is outside the fragment *)
-exception OutsideFragment of uvar
-
 (* [bind r args ... t] generates a term \args.t' to be assigned to r.
  * r is the variable being assigned
  * gamma is the level of the variable we assigning
@@ -1684,7 +1712,7 @@ let bind ~argsdepth r l a d delta b left t e =
           (* not in the pattern does not mean there is no solution, the
              other may be pruned *)
           try mkAppUVar r (smart_map (bind b delta w) orig_args)
-          with RestrictionFailure -> raise (OutsideFragment r)
+          with RestrictionFailure -> raise (OutsideFragment (IntMap.singleton (uvar_id r) r))
         end
   end] in
     let v = mknLam new_lams (bind b delta 0 t) in
@@ -1759,6 +1787,7 @@ let rec eta_contract_args ~orig_depth ~depth r args eat ~argsdepth e =
       begin
         try Some (AppUVar(r,smart_map (move ~argsdepth ~from:depth ~to_:orig_depth e) (List.rev args)))
         with RestrictionFailure -> None
+        | OutsideFragment _ -> anomaly "Non deterministic pruning in eta contraction"
       end
   | Const x::xs, y::ys when x == y && not (List.exists (occurs y depth argsdepth e) xs) ->
       [%spy "eta_contract_flex" ~rid (fun fmt -> Fmt.fprintf fmt "eat %d") y];
@@ -1928,7 +1957,12 @@ let rec unif ~oc argsdepth matching depth adepth a bdepth b e =
           (uppterm adepth [] ~argsdepth e) b (uppterm adepth [] ~argsdepth e) v) ()];
       e.(i) <- v;
       true
-     with RestrictionFailure -> false end
+     with RestrictionFailure -> false
+     | OutsideFragment l ->
+       let r = oref ~depth:argsdepth C.dummy in
+       e.(i) <- UVar(r,0);
+       hard_unif_problem ~oc ~argsdepth ~matching ~depth ~adepth ~bdepth e a b (blockers_of r l)
+     end
    | UVar(r1,0), UVar (r2,0) when uvar_uvar_assignment_order r1 r2-> unif ~oc argsdepth matching depth bdepth b adepth a e
    | AppUVar(r1,_), UVar (r2,0) when uvar_uvar_assignment_order r1 r2 -> unif ~oc argsdepth matching depth bdepth b adepth a e
    | _, UVar (r,0) ->
@@ -1954,6 +1988,8 @@ let rec unif ~oc argsdepth matching depth adepth a bdepth b e =
           let a = hmove ~from:(adepth+depth) ~to_:(bdepth+depth) a in
           unif ~oc argsdepth matching depth bdepth a bdepth b e
        | RestrictionFailure -> false
+       | OutsideFragment l ->
+         hard_unif_problem ~oc ~argsdepth ~matching ~depth ~adepth ~bdepth e a b (blockers_of r l)
        end
    | UVar (r,0), _ when not matching ->
        let origdepth = r.vardepth in
@@ -1978,6 +2014,8 @@ let rec unif ~oc argsdepth matching depth adepth a bdepth b e =
           let b = move ~argsdepth ~from:(bdepth+depth) ~to_:(adepth+depth) e b in
           unif ~oc argsdepth matching depth adepth a adepth b e
        | RestrictionFailure -> false
+       | OutsideFragment l ->
+         hard_unif_problem ~oc ~argsdepth ~matching ~depth ~adepth ~bdepth e a b (blockers_of r l)
        end
 
    (* XXX simplify either generated UVar(_,_,0) or AppUVar XXX *)
@@ -2020,8 +2058,8 @@ let rec unif ~oc argsdepth matching depth adepth a bdepth b e =
          e.(i) <- UVar(r,0);
          try bind ~argsdepth r args adepth depth delta bdepth false other e
          with RestrictionFailure -> false
-         | OutsideFragment r' ->
-           hard_unif_problem ~oc ~argsdepth ~matching ~depth ~adepth ~bdepth e a b (if r == r' then [r] else [r;r'])
+         | OutsideFragment l ->
+           hard_unif_problem ~oc ~argsdepth ~matching ~depth ~adepth ~bdepth e a b (blockers_of r l)
        else if !delay_hard_unif_problems then begin
        Fmt.fprintf Fmt.std_formatter "HO unification delayed: %a = %a\n%!"
          (uppterm depth [] ~argsdepth empty_env) a (uppterm depth [] ~argsdepth e) b ;
@@ -2047,8 +2085,8 @@ let rec unif ~oc argsdepth matching depth adepth a bdepth b e =
           let b = move ~from:(depth+bdepth) ~to_:(depth+adepth) ~argsdepth e b in
           unif ~oc argsdepth matching depth adepth a adepth b e
          | RestrictionFailure -> false
-         | OutsideFragment r' ->
-           hard_unif_problem ~oc ~argsdepth ~matching ~depth ~adepth ~bdepth e a b (if r == r' then [r] else [r;r'])
+         | OutsideFragment l ->
+           hard_unif_problem ~oc ~argsdepth ~matching ~depth ~adepth ~bdepth e a b (blockers_of r l)
        else if !delay_hard_unif_problems then begin
        Fmt.fprintf Fmt.std_formatter "HO unification delayed: %a = %a\n%!"
          (uppterm depth [] ~argsdepth empty_env) a (uppterm depth [] ~argsdepth empty_env) b ;
@@ -2067,8 +2105,8 @@ let rec unif ~oc argsdepth matching depth adepth a bdepth b e =
           let a = hmove ~from:(depth+adepth) ~to_:(depth+bdepth) a in
           unif ~oc argsdepth matching depth bdepth a bdepth b e
          | RestrictionFailure -> false
-         | OutsideFragment r' ->
-           hard_unif_problem ~oc ~argsdepth ~matching ~depth ~adepth ~bdepth e a b (if r == r' then [r] else [r;r'])
+         | OutsideFragment l ->
+           hard_unif_problem ~oc ~argsdepth ~matching ~depth ~adepth ~bdepth e a b (blockers_of r l)
         else if !delay_hard_unif_problems then begin
        Fmt.fprintf Fmt.std_formatter "HO unification delayed: %a = %a\n%!"
          (uppterm depth [] ~argsdepth empty_env) a (uppterm depth [] ~argsdepth e) b ;
@@ -4586,14 +4624,19 @@ end;*)
   set C.table symbol_table;
   set FFI.builtins builtins;
   set rid !max_runtime_id;
-  let search = exec (fun () ->
+  (* unif handles OutsideFragment where move or bind can raise it: if one
+     escapes, it is the anomaly it used to be (once per query, not per call
+     of unif, which is hot) *)
+  let no_escape f x =
+    try f x with HO.OutsideFragment _ -> anomaly "Non deterministic pruning, outside of unification" in
+  let search = exec @@ no_escape (fun () ->
      [%spy "dev:trail:init" ~rid (fun fmt () -> T.print_trail fmt) ()];
      let gid[@trace] = UUID.make () in
      [%spy "user:newgoal" ~rid ~gid (uppterm initial_depth [] ~argsdepth:0 empty_env) initial_goal];
      T.initial_trail := !T.trail;
      run initial_depth !orig_prolog_program initial_goal (gid[@trace]) [] FNil noalts noalts) in
   let destroy () = exec (fun () -> T.undo ~old_trail:T.empty ()) () in
-  let next_solution = exec next_alt in
+  let next_solution = exec (no_escape next_alt) in
   incr max_runtime_id;
   { search; next_solution; destroy; exec; get }
 ;;

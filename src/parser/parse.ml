@@ -84,8 +84,12 @@ let reference_of_string s =
    last, since the sources can be in a _build themselves: dune-release unpacks
    and tests the archive in _build/NAME-VERSION);
    but /_build/install/..., where dune puts the files of the packages, is not
-   a copy of the sources (the path without it is not a file) *)
-let cleanup_fname filename =
+   a copy of the sources (the path without it is not a file).
+   A name is changed only if the source exists, so that the name of a source
+   is not changed: the name of a source is the one of a copy that was cleaned
+   up, e.g. the directory of a file that accumulates it, and its path can
+   contain a /_build/ that is not a context, as in /p/_build/git/q/src/a.elpi *)
+let cleanup_fname ?(exists = Sys.file_exists) filename =
   let marker = "/_build/" in
   let n = String.length filename and m = String.length marker in
   let rec find i = if i < 0 then None else if String.equal (String.sub filename i m) marker then Some i else find (i - 1) in
@@ -94,7 +98,9 @@ let cleanup_fname filename =
   | Some i ->
       let j = match String.index_from_opt filename (i + m) '/' with Some j -> j | None -> n in
       if String.equal (String.sub filename (i + m) (j - i - m)) "install" then filename
-      else String.sub filename 0 i ^ String.sub filename j (n - j)
+      else
+        let source = String.sub filename 0 i ^ String.sub filename j (n - j) in
+        if exists source then source else filename
 
 module Make(C : Config) = struct
   
